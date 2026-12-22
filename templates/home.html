@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Travel Cost Comparator – Find the cheapest way to travel in India</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="home">
+<header class="top">
+  <a class="logo" href="/">🧭 Travel<b>Cost</b></a>
+  <nav><a class="nav" href="#features">Features</a><a class="nav" href="#how">How it works</a><a class="nav" href="#faq">FAQ</a><a class="nav ai-nav" href="/compare?mode=assistant">✨ AI Mode</a><a class="nav go" href="/compare">Start journey</a></nav>
+</header>
+<section class="wrap hero2">
+  <div>
+    <span class="pill">Made for Indian roads · all prices in ₹</span>
+    <h1>One trip. Every way to travel. Total clarity.</h1>
+    <p>Add your route and see what bus, metro, train, auto, cab, your bike and your car really cost, with the cheapest option and your savings highlighted.</p>
+    <a class="cta" href="/compare">Start journey</a>
+    <div class="chips"><span>🗺️ Live road distance</span><span>📊 Charts</span><span>📄 PDF report</span></div>
+  </div>
+  <div class="stage">
+    <svg class="art-svg" viewBox="0 0 460 540" aria-hidden="true">
+      <circle class="s1" cx="330" cy="130" r="140"/><circle class="s2" cx="110" cy="250" r="100"/><circle class="s3" cx="400" cy="300" r="60"/>
+      <path id="rd" class="rd1" d="M50 300 C 130 330, 160 180, 240 200 S 360 250, 410 70"/>
+      <path class="rdd" d="M50 300 C 130 330, 160 180, 240 200 S 360 250, 410 70"/>
+      <circle class="pin" cx="50" cy="300" r="15"/><text x="50" y="305" class="pt">A</text>
+      <circle class="pin2" cx="410" cy="70" r="15"/><text x="410" y="75" class="pt">B</text>
+      <g><animateMotion dur="9s" repeatCount="indefinite"><mpath href="#rd"/></animateMotion><text x="-16" y="10" font-size="32">🚌</text></g>
+    </svg>
+    <span class="bub b1">🚇</span><span class="bub b2">🚆</span><span class="bub b3">🛺</span><span class="bub b4">🚕</span><span class="bub b5">🏍️</span><span class="bub b6">🚗</span>
+    <form class="card plan" action="/compare">
+      <h3>Where are you headed?</h3>
+      <label>From<input name="from" data-autocomplete="from" placeholder="e.g. Connaught Place, Delhi" autocomplete="off" required></label>
+      <input type="hidden" name="fromLat"><input type="hidden" name="fromLon">
+      <label>To<input name="to" data-autocomplete="to" placeholder="e.g. Jaipur" autocomplete="off" required></label>
+      <input type="hidden" name="toLat"><input type="hidden" name="toLon">
+      <button class="btn" type="submit">Compare costs</button>
+    </form>
+  </div>
+</section>
+<section class="wrap"><div class="stats"><div><b>7</b>travel modes</div><div><b>₹</b>Indian rupees</div><div><b>1 click</b>PDF report</div><div><b>Free</b>no sign-up</div></div></section>
+<section class="wrap" id="features"><h2>Everything you need to pick the cheapest ride</h2>
+  <div class="grid feat">
+    <div class="card"><span class="ic">🚌</span><h3>7 modes side by side</h3><p>Bus, metro, train, auto, cab, bike and car, compared on total, per person and per KM.</p></div>
+    <div class="card"><span class="ic">🗺️</span><h3>Real road distance</h3><p>Enter start, stops and end. The route is drawn on the map and the distance is filled in for you.</p></div>
+    <div class="card"><span class="ic">⛽</span><h3>Fuel, tolls and upkeep</h3><p>Petrol, diesel, CNG or electric, plus maintenance, tolls and parking estimates.</p></div>
+    <div class="card"><span class="ic">📊</span><h3>Clear charts</h3><p>Cost bars, savings bars and a pie chart showing where the money goes.</p></div>
+    <div class="card"><span class="ic">🗂️</span><h3>Trip history</h3><p>Save comparisons, reload them later and compare one-way with round trips.</p></div>
+    <div class="card"><span class="ic">📄</span><h3>Download as PDF</h3><p>Take a full cost breakdown with you or share it with your group.</p></div>
+  </div></section>
+<section class="wrap" id="how"><h2>How it works</h2>
+  <div class="grid steps2">
+    <div class="card"><span class="n">1</span><h3>Add your route</h3><p>Type where you start and where you end, and add stops if you need them.</p></div>
+    <div class="card"><span class="n">2</span><h3>Enter your fares</h3><p>Passengers, days, ticket prices, mileage and fuel rates.</p></div>
+    <div class="card"><span class="n">3</span><h3>See what you save</h3><p>The cheapest option turns green and the app shows exactly how much you save.</p></div>
+  </div></section>
+<section class="wrap" id="faq"><h2>Questions</h2>
+  <div class="card faq">
+    <details><summary>Is it free?</summary><p>Yes. There is no sign-up and no payment.</p></details>
+    <details><summary>How is distance calculated?</summary><p>From the road route between the places you enter, using OpenStreetMap data. It needs an internet connection.</p></details>
+    <details><summary>How many people fit in each vehicle?</summary><p>Auto 3, cab 4, bike 2 and car 4. Bigger groups are charged for extra vehicles.</p></details>
+    <details><summary>Are fares and fuel prices accurate?</summary><p>You enter ticket fares, mileage and fuel prices yourself, so results match the rates you trust.</p></details>
+  </div></section>
+<section class="wrap"><div class="cta2"><h2>Ready to find your cheapest ride?</h2><a class="cta" href="/compare">Start journey</a></div></section>
+<footer class="foot">Travel Cost Comparator · Built for India · Prices in ₹ INR · Map data © OpenStreetMap contributors</footer>
+<script>if(matchMedia("(prefers-reduced-motion: reduce)").matches)document.querySelectorAll("animateMotion").forEach(a=>a.remove())</script>
+<script src="{{ url_for('static', filename='js/location-autocomplete.js') }}"></script>
+</body>
+</html>

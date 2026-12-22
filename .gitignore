@@ -1,0 +1,7 @@
+venv/
+__pycache__/
+*.pyc
+travel.db
+.env*
+!.env.example
+smart-travel-comparator/

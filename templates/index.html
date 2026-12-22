@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Travel Cost Comparator</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="/">🧭 Travel<b>Cost</b></a>
+  <nav>
+    <a class="nav" href="/">Home</a>
+    <button class="nav active" data-v="dash">Compare</button>
+    <button class="nav" data-v="hist">History</button>
+    <button class="nav" id="theme">🌓 Theme</button>
+    <button class="nav ai-nav" id="aiMode" data-v="assistant">✨ AI Mode</button>
+  </nav>
+</header>
+<div class="band"><h1>Compare your journey</h1><p>Enter your trip once and see what bus, metro, train, auto, cab, bike and car really cost.</p><div class="icons">🚌 🚇 🚆 🛺 🚕 🏍️ 🚗</div></div>
+<main>
+<section id="dash">
+  <div class="card"><h3>📍 Your route</h3>
+    <div class="route2"><div>
+      <label>Start<input class="stop" data-k="from" data-autocomplete="from" autocomplete="off" placeholder="e.g. Connaught Place, Delhi"></label>
+      <label>Destination<input class="stop" data-k="to" data-autocomplete="to" autocomplete="off" placeholder="e.g. Jaipur"></label>
+      <details class="route-options">
+        <summary>Add stops (optional)</summary>
+        <div id="mid"></div>
+        <button class="btn alt sm" id="addStop" type="button">+ Add stop</button>
+      </details>
+      <div class="rbtns"><button class="btn sm" id="findRoute" type="button">Find route and distance</button></div>
+      <small id="rmsg" role="status" aria-live="polite">Choose a start and destination suggestion to calculate the road route automatically.</small>
+      <details id="routeDirections" class="route-directions" hidden>
+        <summary>Road route directions</summary>
+        <ol id="routeSteps"></ol>
+      </details>
+    </div><div id="map"></div></div></div>
+  <div class="card"><h3>🧳 Trip details</h3>
+    <p class="fare-note">Estimated fares use standard Indian distance-based rates, not live ticket quotes. Adjust assumptions below if needed.</p>
+    <div class="grid">
+      <label>Road distance (KM, one way)<input type="number" data-k="dist" value="0" readonly placeholder="Set from your route"></label>
+      <label>Passengers<input type="number" min="1" data-k="pax" value="2"></label>
+      <label>Journey<select data-k="trip"><option value="one">One way</option><option value="round">Round trip</option></select></label>
+      <label>Travel days<input type="number" min="1" data-k="days" value="1"></label>
+      <label>Fuel type (car)<select data-k="fuel"><option>Petrol</option><option>Diesel</option><option>CNG</option><option>Electric</option></select></label>
+    </div>
+  </div>
+  <details class="card advanced-settings">
+    <summary>Advanced cost assumptions</summary>
+    <p class="advanced-hint">Adjust the default fares, fuel use, and other estimates. Your changes are included in this comparison.</p>
+    <div class="advanced-groups">
+      <section><h3>🚌 Public and local transport</h3><div class="grid" id="f-pub"></div></section>
+      <section><h3>🏍️ Personal bike</h3><div class="grid" id="f-bike"></div></section>
+      <section><h3>🚗 Personal car</h3><div class="grid" id="f-car"></div></section>
+    </div>
+  </details>
+  <div class="actions">
+    <button class="btn" id="save">Save comparison</button>
+    <button class="btn alt" id="pdf">Download PDF report</button>
+    <button class="btn alt" id="reset">Reset calculator</button>
+  </div>
+  <div id="reco" class="reco"></div>
+  <div id="unavailable" class="availability-note" hidden role="status" aria-live="polite"></div>
+  <div class="grid" id="stats"></div>
+  <div class="card scroll"><h3>Comparison</h3><table id="tbl"></table></div>
+  <div class="charts">
+    <div class="card"><h3>Total cost by mode</h3><div class="cv"><canvas id="c1"></canvas></div></div>
+    <div class="card"><h3>Savings vs costliest mode</h3><div class="cv"><canvas id="c2"></canvas></div></div>
+    <div class="card"><h3>Expense distribution <select id="pieMode"></select></h3><div class="cv"><canvas id="c3"></canvas></div></div>
+  </div>
+  <div class="card"><h3>Expense breakdown</h3><div id="brk"></div></div>
+</section>
+<section id="hist" hidden>
+  <div class="card"><h3>Saved comparisons <button class="btn alt sm" id="clr">Clear all</button></h3><div id="hl"></div></div>
+</section>
+<section id="assistant" class="assistant-page" hidden>
+  <div class="card assistant-heading">
+    <div><h2>✨ AI Travel Assistant</h2>
+      <p>Tell me what you need in your own words. I’ll use the comparator’s fare estimates and confirm locations before routing.</p>
+    </div>
+    <div class="assistant-actions">
+      <button class="btn alt sm" id="aiClear" type="button">Clear conversation</button>
+      <button class="btn alt sm" data-v="dash" type="button">Back to comparison</button>
+    </div>
+  </div>
+  <div class="card assistant-chat">
+    <div id="aiMessages" class="assistant-messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+    <div id="aiBusy" class="assistant-busy" role="status" hidden><span></span> Thinking…</div>
+    <div id="aiQuickReplies" class="assistant-quick-replies" hidden></div>
+    <form id="aiForm" class="assistant-form">
+      <label for="aiInput">Your travel plans</label>
+      <div class="assistant-compose">
+        <textarea id="aiInput" maxlength="1200" rows="2" placeholder="e.g. Delhi to Jaipur tomorrow, 2 people, one way, keep it affordable" required></textarea>
+        <button class="btn" id="aiSend" type="submit">Send</button>
+      </div>
+      <small>Your conversation stays in this browser session. With Gemini configured, messages are sent to Gemini; without it, common trip details are parsed locally. No bookings are made.</small>
+    </form>
+  </div>
+  <p class="assistant-disclaimer">Fare cards are estimates from the app’s standard Indian rates—not live tickets. Live timetables, seat availability, and per-mode journey times aren’t available here. The road duration shown is an OSRM driving-route estimate only.</p>
+</section>
+</main>
+<footer class="foot">Travel Cost Comparator · Built for India · All prices in ₹ INR · Map data © OpenStreetMap contributors</footer>
+<script src="{{ url_for('static', filename='js/location-autocomplete.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script src="{{ url_for('static', filename='js/ai-assistant.js') }}"></script>
+</body>
+</html>
