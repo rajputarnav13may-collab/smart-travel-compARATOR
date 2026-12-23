@@ -2,6 +2,53 @@
   const cache = new Map();
   let nextId = 0;
 
+  const searchPhotonDirectly = async (query, signal) => {
+    const url = new URL('https://photon.komoot.io/api/');
+    url.search = new URLSearchParams({q: `${query}, India`, limit: '8', lang: 'en'});
+    const response = await fetch(url, {signal});
+    if (!response.ok) throw new Error('Location search is temporarily unavailable.');
+    const payload = await response.json();
+    if (!payload || !Array.isArray(payload.features)) {
+      throw new Error('Location search returned an unexpected response.');
+    }
+
+    const normalize = value => String(value || '').toLocaleLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const tokens = normalize(query).split(/\s+/).filter(Boolean);
+    const places = [];
+    const seen = new Set();
+    payload.features.forEach(feature => {
+      const properties = feature && feature.properties;
+      const coordinates = feature && feature.geometry && feature.geometry.coordinates;
+      if (!properties || !Array.isArray(coordinates) || coordinates.length < 2) return;
+      const country = String(properties.country || '');
+      const countryCode = String(properties.countrycode || '').toLowerCase();
+      if (country && country.toLowerCase() !== 'india' && countryCode !== 'in') return;
+
+      const lon = Number(coordinates[0]), lat = Number(coordinates[1]);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < 6 || lat > 38 || lon < 67 || lon > 98) return;
+      const parts = [];
+      ['name', 'street', 'locality', 'suburb', 'district', 'city', 'county', 'state', 'country'].forEach(key => {
+        const part = properties[key];
+        if (part && !parts.some(existing => existing.toLowerCase() === String(part).toLowerCase())) {
+          parts.push(String(part));
+        }
+      });
+      if (!parts.length) return;
+      if (!country && parts[parts.length - 1].toLowerCase() !== 'india') parts.push('India');
+      const label = parts.join(', ');
+      const placeKey = `${label.toLowerCase()}|${lat.toFixed(5)}|${lon.toFixed(5)}`;
+      if (seen.has(placeKey)) return;
+      seen.add(placeKey);
+      const name = normalize(properties.name);
+      const score = (name === normalize(query) ? 100 : name.includes(normalize(query)) ? 60 : 0)
+        + (tokens.every(token => normalize(label).split(' ').includes(token)) ? 15 : 0);
+      places.push({label, lat, lon, score});
+    });
+    return places.sort((a, b) => b.score - a.score)
+      .slice(0, 6)
+      .map(({label, lat, lon}) => ({label, lat, lon}));
+  };
+
   document.querySelectorAll('[data-autocomplete]').forEach(input => {
     const key = input.dataset.autocomplete;
     const form = input.closest('form');
@@ -112,18 +159,25 @@
 
       controller = new AbortController();
       showMessage('Searching locations…');
+      let results;
       try {
         const response = await fetch(`/api/locations?q=${encodeURIComponent(query)}`, {signal: controller.signal});
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || 'Location search is temporarily unavailable.');
-        if (id !== requestId) return;
-        const results = Array.isArray(payload.results) ? payload.results : [];
-        cache.set(query.toLocaleLowerCase(), results);
-        showPlaces(results);
+        results = Array.isArray(payload.results) ? payload.results : [];
       } catch (error) {
         if ((error && error.name === 'AbortError') || id !== requestId) return;
-        showMessage(error instanceof Error ? error.message : 'Location search is unavailable. Please try again.');
+        try {
+          results = await searchPhotonDirectly(query, controller.signal);
+        } catch (fallbackError) {
+          if ((fallbackError && fallbackError.name === 'AbortError') || id !== requestId) return;
+          showMessage('Location search is temporarily unavailable. Please try again.');
+          return;
+        }
       }
+      if (id !== requestId) return;
+      cache.set(query.toLocaleLowerCase(), results);
+      showPlaces(results);
     };
 
     const scheduleSearch = value => {
